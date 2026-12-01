@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv*/
+venv/
+
+# Node / UI build artifacts
+node_modules/
+ui/assets/raw/
+
+# Runtime state & logs
+*.log
+state.json
+
+# OS
+.DS_Store
+Thumbs.db

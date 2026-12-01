@@ -1,0 +1,48 @@
+{
+  "title": "MiniMax-H3 (Image + Video Quantized)",
+  "workspace_folder": "ComfyUI_Workspace",
+  "recommended_gpu": "A100 (40GB) + High-RAM",
+  "total_gb": 68.83,
+  "models": [
+    {
+      "repo_id": "Comfy-Org/MiniMax-H3",
+      "filename": "loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+      "min_gb": 1.5
+    },
+    {
+      "repo_id": "Comfy-Org/MiniMax-H3-Image",
+      "filename": "text_encoders/qwen3.5_9b_w4a8_gptq.safetensors",
+      "min_gb": 6.0
+    },
+    {
+      "repo_id": "Comfy-Org/MiniMax-H3-Image",
+      "filename": "vae/minimax_h3_image_vae_fp16.safetensors",
+      "min_gb": 0.9
+    },
+    {
+      "repo_id": "Comfy-Org/MiniMax-H3",
+      "filename": "vae/minimax_h3_audio_vae_fp32.safetensors",
+      "min_gb": 0.4
+    },
+    {
+      "repo_id": "Comfy-Org/MiniMax-H3",
+      "filename": "vae/minimax_h3_video_vae_fp16.safetensors",
+      "min_gb": 4.0
+    },
+    {
+      "repo_id": "Comfy-Org/MiniMax-H3-Image",
+      "filename": "text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "min_gb": 13.0
+    },
+    {
+      "repo_id": "Comfy-Org/MiniMax-H3-Image",
+      "filename": "diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors",
+      "min_gb": 18.0
+    },
+    {
+      "repo_id": "Comfy-Org/MiniMax-H3",
+      "filename": "diffusion_models/minimax_h3_fl2va_pruned_fp8_scaled.safetensors",
+      "min_gb": 18.0
+    }
+  ]
+}

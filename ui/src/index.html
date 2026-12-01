@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Colab Compute Studio</title>
+  <style>/*__CSS__*/</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-wrap">
+      <div class="brand-logo" id="brandLogo"></div>
+      <div>
+        <div class="title-row">
+          <h1>Colab Compute Studio</h1>
+          <span id="statusPill" class="pill-badge ok">
+            <span class="dot"></span>
+            <span id="statusText">零消耗待命</span>
+          </span>
+          <span class="tier-badge">PRO 算力池</span>
+          <span id="verBadge" class="ver-badge">v0.2.2</span>
+          <span id="drivePill" class="pill-badge">Drive 检测中</span>
+        </div>
+        <div id="updated" class="subtitle">Google Colab + ComfyUI 无头调度中心</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="notifyToggle" class="btn btn-sm">🔔 提醒: 开</button>
+      <button id="testNotify" class="btn btn-sm">测试提醒</button>
+      <button id="switchAccount" class="btn btn-sm">切换账号</button>
+      <button id="logoutBtn" class="btn btn-sm danger">退出登录</button>
+      <button id="refresh" class="btn btn-primary">刷新状态</button>
+      <button id="stopAll" class="btn danger">紧急全关机</button>
+    </div>
+  </header>
+
+  <div id="connBanner" class="conn-banner hidden">
+    <div class="conn-head">
+      <div class="conn-title">⚠️ 需要完成账号或存储授权</div>
+      <button id="bannerLoginBtn" type="button" class="btn btn-sm btn-primary hidden">立即登录授权</button>
+    </div>
+    <div id="connList" class="conn-list"></div>
+  </div>
+
+  <div id="loginCard" class="login-card hidden">
+    <div class="login-head">
+      <div>
+        <div class="login-title">🔐 Google Colab 账号授权登录</div>
+        <div class="login-sub">第 1 步：打开下方 Google 授权页并点「允许」；第 2 步：将页面显示的授权码粘贴到下方提交。</div>
+      </div>
+      <button id="cancelLoginBtn" type="button" class="btn btn-sm">取消</button>
+    </div>
+    <div class="login-row">
+      <input id="authUrlInput" readonly placeholder="授权链接..." />
+      <button id="openAuthUrl" type="button" class="btn btn-primary">打开授权页 ↗</button>
+    </div>
+    <div class="login-row">
+      <input id="authCodeInput" placeholder="在此粘贴 Google 页面返回的授权码（例如 4/0A...）" />
+      <button id="submitAuthCode" type="button" class="btn btn-primary">提交授权码</button>
+    </div>
+    <div id="loginErr" class="login-err hidden"></div>
+  </div>
+
+  <div id="toastBar" class="toast-bar hidden"></div>
+  <div id="alertBanner" class="alert-banner hidden">
+    <span id="alertText"></span>
+    <button id="alertClose" type="button" class="btn btn-sm">关闭</button>
+  </div>
+
+  <section class="hero-banner" id="heroBanner">
+    <div class="hero-overlay">
+      <div class="hero-left">
+        <div class="hero-eyebrow">COMPUTE &amp; WORKFLOW ORCHESTRATOR</div>
+        <div class="hero-title">按需开机 · 队列调度 · 空闲自动归零</div>
+        <div id="heroDesc" class="hero-sub">当前未运行任何 GPU 实例，正在以 0.00 CU/hr 待命。</div>
+      </div>
+      <div class="hero-right">
+        <div class="hero-est-label">当前余额约可运行</div>
+        <div id="heroEst" class="hero-est-val">--</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="kpi-grid">
+    <div class="kpi-card accent-amber">
+      <div class="kpi-label">剩余词元额度 (CU)</div>
+      <div id="balance" class="kpi-value">--</div>
+      <div id="balanceMeta" class="kpi-meta">Google AI Pro 月度算力</div>
+    </div>
+    <div class="kpi-card accent-indigo">
+      <div class="kpi-label">当前消耗速率 (/hr)</div>
+      <div id="rate" class="kpi-value">--</div>
+      <div id="rateMeta" class="kpi-meta">实时计费监测</div>
+    </div>
+    <div class="kpi-card accent-emerald">
+      <div class="kpi-label">活跃云端设备</div>
+      <div id="active" class="kpi-value">0</div>
+      <div id="activeMeta" class="kpi-meta">点击设备卡可随时关机</div>
+    </div>
+    <div class="kpi-card accent-cyan">
+      <div class="kpi-label">空闲自动关机</div>
+      <div class="seg-control" id="idleSeg">
+        <button type="button" class="seg-btn" data-idle="60">60s</button>
+        <button type="button" class="seg-btn active" data-idle="180">180s</button>
+        <button type="button" class="seg-btn" data-idle="300">300s</button>
+        <button type="button" class="seg-btn" data-idle="600">600s</button>
+      </div>
+      <div id="idleHint" class="kpi-meta">队列清空后超时自动释放 GPU</div>
+    </div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button type="button" class="tab active" data-tab="compute">算力与设备</button>
+    <button type="button" class="tab" data-tab="jobs">任务队列 (<span id="jobsCount">0</span>)</button>
+    <button type="button" class="tab" data-tab="submit">提交工作流</button>
+    <button type="button" class="tab" data-tab="guide">选卡避坑指南</button>
+  </nav>
+
+  <main>
+    <section id="panel-compute" class="panel">
+      <div class="section-head">
+        <h2>选择 GPU 规格并申请实例</h2>
+        <span class="muted small">点击卡片切换型号，申请失败不扣费</span>
+      </div>
+      <div id="gpuGrid" class="gpu-grid"></div>
+
+      <div class="launch-bar">
+        <input id="sName" placeholder="实例名称（可选，留空自动生成）" />
+        <label class="toggle-pill"><input id="sHighMem" type="checkbox" /> <span>高内存 (High-RAM)</span></label>
+        <button id="createSession" class="btn btn-primary">启动所选实例 (<span id="selectedGpuLabel">A100</span>)</button>
+      </div>
+
+      <div class="section-head mt-16">
+        <h2>活跃设备</h2>
+        <span class="muted small">运行时间本地每秒跳动</span>
+      </div>
+      <div id="sessionsList" class="cards-list"></div>
+      <div id="idleCard" class="idle-card hidden">
+        <div class="idle-art" id="idleArt"></div>
+        <div class="idle-body">
+          <div class="idle-title">当前没有运行中的实例</div>
+          <div class="idle-sub">零消耗安全待命状态，没有任何 GPU 在后台计费。</div>
+        </div>
+      </div>
+
+      <div id="provWrap" class="hidden mt-16">
+        <div class="section-head">
+          <h2>申请记录与状态</h2>
+          <span class="muted small">申请中每 5 秒自动刷新</span>
+        </div>
+        <div id="provList" class="cards-list"></div>
+      </div>
+    </section>
+
+    <section id="panel-jobs" class="panel hidden">
+      <div class="section-head">
+        <h2>ComfyUI 无头任务队列</h2>
+        <button id="clearJobs" class="btn btn-sm">清理已完成</button>
+      </div>
+      <div id="jobsList" class="cards-list"></div>
+      <div id="noJobs" class="empty-box muted">暂无排队或历史任务。前往「提交工作流」或直接在对话里向 Agent 下达生图/视频指令。</div>
+    </section>
+
+    <section id="panel-submit" class="panel hidden">
+      <div class="feature-banner" id="comfyBanner">
+        <div class="feature-overlay">
+          <div class="feature-title">ComfyUI 无头自动化执行</div>
+          <div class="feature-sub">提交 API 格式工作流 JSON，自动开机 → 加载模型 → 生成 → 拉回本地 outputs/ → 空闲自动关机</div>
+        </div>
+      </div>
+      <div class="form-card">
+        <div class="form-row">
+          <label>任务标题</label>
+          <input id="jTitle" placeholder="例如：小熊 720p 图生视频" />
+        </div>
+        <div class="form-row">
+          <label>API 工作流 JSON 本地路径</label>
+          <input id="jWorkflow" placeholder="例如：f:\AI\Antigravity\workflows\workflow_api.json" />
+          <div class="chip-row">
+            <button type="button" class="chip" data-fill-wf="f:\AI\Antigravity\workflows\workflow_api.json">默认工作流路径</button>
+            <button type="button" class="chip" data-fill-wf="f:\AI\Antigravity\MySkill\colab-comfyui-skill\templates\minimax_h3_manifest.json">查看模型清单路径</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>提示词覆盖（可选，自动替换工作流第一个文本节点）</label>
+          <textarea id="jPrompt" rows="3" placeholder="输入英文或中文提示词，留空则沿用工作流内原有提示词..."></textarea>
+        </div>
+        <div class="form-footer">
+          <div class="form-inline">
+            <label>目标显卡</label>
+            <select id="jGpu">
+              <option value="A100">A100 (40GB 推荐)</option>
+              <option value="L4">L4 (24GB 性价比)</option>
+              <option value="G4">G4 (96GB 旗舰)</option>
+              <option value="H100">H100 (80GB 极速)</option>
+              <option value="T4">T4 (仅轻量生图)</option>
+            </select>
+          </div>
+          <button id="submit" class="btn btn-primary">加入队列并自动调度</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-guide" class="panel hidden">
+      <div class="feature-banner" id="guideBanner">
+        <div class="feature-overlay">
+          <div class="feature-title">MiniMax-H3 与 Colab 选卡避坑指南</div>
+          <div class="feature-sub">基于真实实测数据沉淀，帮你避开 OOM 与极慢卡，省下每一分 CU 额度</div>
+        </div>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <div class="guide-badge ok">强烈推荐 · L4 / A100</div>
+          <div class="guide-name">MiniMax-H3 量化版（生图 + 视频）</div>
+          <div class="guide-text">原生支持 FP8 / BF16 Tensor Core 加速，配合 High-RAM 可流畅跑 720p 视频与生图。</div>
+        </div>
+        <div class="guide-card">
+          <div class="guide-badge warn">禁止用于 H3 视频 · T4</div>
+          <div class="guide-name">T4 (15GB) 无原生 FP8/BF16</div>
+          <div class="guide-text">实测 T4 跑 MiniMax-H3 720p 会退化为软件模拟 FP32，单步耗时超过 11 分钟，性价比极低。</div>
+        </div>
+        <div class="guide-card">
+          <div class="guide-badge info">旗舰唯一解 · G4 (96GB)</div>
+          <div class="guide-name">MAGI-2 NVFP4 (需 90.2 GiB)</div>
+          <div class="guide-text">A100 (40GB) 与 H100 (80GB) 均无法整块装下 MAGI-2，仅 G4 (RTX PRO 6000 96GB) 理论可行。</div>
+        </div>
+        <div class="guide-card">
+          <div class="guide-badge ok">省额度铁律 · CPU (0.08/hr)</div>
+          <div class="guide-name">下模型用 CPU，推理才开 GPU</div>
+          <div class="guide-text">拉取 60GB 模型到 Drive 仅耗约 0.02 CU；工作流跑完务必触发自动关机或点击顶部「紧急全关机」。</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>/*__JS__*/</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "colab-comfyui",
+  "displayName": "Colab ComfyUI 控制台",
+  "description": "Google Colab 算力额度监控、活跃设备与运行时间管理，以及 ComfyUI 无头队列自动开关机控制台。",
+  "logo": "assets/logo.svg",
+  "version": "0.2.2",
+  "suggestedPrompts": [
+    "打开 Colab 控制台，查看剩余额度、设备列表和运行时间",
+    "提交一个 ComfyUI 文生图任务：赛博朋克风格的夜晚城市",
+    "立即关闭所有正在运行的 Colab GPU 实例"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "colab-comfyui-server": {
+      "command": "f:/AI/Antigravity/.venv-colab/Scripts/python.exe",
+      "args": ["${PLUGIN_ROOT}/server/server.py", "--data_dir=${PLUGIN_DATA}"]
+    }
+  }
+}
